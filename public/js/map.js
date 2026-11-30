@@ -229,7 +229,12 @@ export class MetroMap {
       const ox = (r.width - v.w * k) / 2 - v.x * k, oy = (r.height - v.h * k) / 2 - v.y * k;
       this.trainWorld.style.transform = `translate(${ox}px, ${oy}px) scale(${k})`;
       // markers scale with the map like stations and lines, but never below 12 px on screen
-      this.trainWorld.style.setProperty('--ts', Math.max(22 * this.markerScale, 12 / k) + 'px');
+      // geographic map: it spans a much wider zoom range, so keep markers between 16 and 26 px on screen
+      // (scaled with the map in between); the schematic keeps its own rule
+      const ts = this.s.layout === 'geo'
+        ? Math.min(Math.max(22 * k, 16), 26) * this.markerScale / k
+        : Math.max(22 * this.markerScale, 12 / k);
+      this.trainWorld.style.setProperty('--ts', ts + 'px');
     }
     this.onView?.();
   }
@@ -271,7 +276,14 @@ export class MetroMap {
   }
   zoom(factor, cx, cy) { // cx, cy in map units
     const v = this.view, b = this.s.bounds;
-    const nw = Math.min(Math.max(v.w * factor, U * 3), b.w * 2.5);
+    let minW = U * 3;
+    if (this.s.layout === 'geo') {
+      // geographic map: stop zooming in at about 1.5 screen px per map unit, where stations, names and lines are
+      // still their normal size (any closer and everything balloons)
+      const r = this.svg.getBoundingClientRect(), KMAX = 1.5;
+      minW = Math.max(minW, Math.min(r.width / KMAX, (r.height / KMAX) * (v.w / v.h)));
+    }
+    const nw = Math.min(Math.max(v.w * factor, minW), b.w * 2.5);
     const f = nw / v.w;
     cx ??= v.x + v.w / 2; cy ??= v.y + v.h / 2;
     this.view = { x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f, w: v.w * f, h: v.h * f };
