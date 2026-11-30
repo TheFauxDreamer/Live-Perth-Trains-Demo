@@ -1,6 +1,7 @@
 // Station departure board (classic platform display style).
 import { shortName, lineKey } from './schematic.js';
 import { perthSeconds, fmtTime, fmtTimeHtml, hmToSec, isStale } from './positions.js';
+import { clock } from './clock.js';
 
 const REFRESH_MS = 30000;
 const TICK_MS = 15000;      // countdowns re-drawn from the last data between fetches
@@ -35,7 +36,8 @@ export class Board {
     this.table = root.querySelector('#deps');
     this.tbody = this.table.querySelector('tbody');
     this.empty = root.querySelector('#board-empty');
-    this.station = null; this.timer = null; this.tick = null; this.data = null;
+    this.station = null; this.timer = null; this.data = null; this.loadedAt = 0; this.renderedAt = 0;
+    addEventListener('ptl-clock', () => { if (this.station) this.load(); });   // demo jumped or changed speed
     // the wall screen's frame can change size after load (e.g. a dashboard panel settling): re-fit the rows when it does
     if (window.ResizeObserver) new ResizeObserver(() => this.fit()).observe(root);
   }
@@ -46,14 +48,19 @@ export class Board {
     this.title.textContent = shortName(name);
     this.updated.textContent = 'Loading…';
     this.next.replaceChildren();
-    clearInterval(this.timer); clearInterval(this.tick);
+    clearInterval(this.timer);
     await this.load();
-    this.timer = setInterval(() => this.load(), REFRESH_MS);
-    this.tick = setInterval(() => { if (this.data) this.render(); }, TICK_MS);
+    // reload every REFRESH_MS and redraw every TICK_MS of clock time (the same as real time, except in the demo)
+    this.timer = setInterval(() => {
+      const t = clock.now();
+      if (Math.abs(t - this.loadedAt) >= REFRESH_MS) this.load();
+      else if (this.data && Math.abs(t - this.renderedAt) >= TICK_MS) this.render();
+    }, 1000);
   }
 
   async load() {
     const name = this.station;
+    this.loadedAt = clock.now();
     try {
       const res = await fetch('api/station/' + encodeURIComponent(name), { cache: 'no-store' });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
@@ -69,6 +76,7 @@ export class Board {
   }
 
   render() {
+    this.renderedAt = clock.now();
     const list = this.data?.StatusDetailList || [];
     // boards are built by the server from the timetable + last known delays; LastUpdated = newest live info used
     const upd = (this.data?.LastUpdated || '').split(' at ')[1] || '';

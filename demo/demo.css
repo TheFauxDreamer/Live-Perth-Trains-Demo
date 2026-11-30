@@ -1,0 +1,19 @@
+/* Static demo: the time-controls bar along the bottom of the map */
+.demo-bar { position: absolute; right: 12px; bottom: 12px; z-index: 6; display: flex; align-items: center;
+  gap: 6px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 24px); padding: 6px 8px; background: var(--surface); color: var(--ink);
+  border: 2px solid var(--ink); font-size: 13px; font-weight: 700; }
+.demo-bar button { min-width: 36px; height: 32px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 0; background: var(--surface);
+  color: var(--ink); font: inherit; cursor: pointer; }
+.demo-bar button:hover { background: var(--surface-2); }
+.demo-bar button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.demo-speeds { display: inline-flex; }
+.demo-speeds button + button { margin-left: -2px; }
+.demo-tag { padding: 3px 7px; background: var(--attn); color: #141414; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.demo-time input { height: 32px; padding: 0 6px; border: 2px solid var(--ink); border-radius: 0; background: var(--surface); color: var(--ink);
+  font: 700 14px var(--font); }
+.demo-delays { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; padding: 0 2px; }
+.demo-delays input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+/* bottom-right, clear of the legend (bottom-left); on narrower maps it sits above the legend instead */
+@media (max-width: 1180px) { .demo-bar { bottom: 52px; } }
+@media (max-width: 820px) { .demo-bar { left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; gap: 4px; padding: 4px 6px; }
+  .legend { display: none; } }

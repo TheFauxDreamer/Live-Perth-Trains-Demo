@@ -1,15 +1,16 @@
 // Estimated train positions: timetable + live delay, interpolated between stations.
+import { clock } from './clock.js';
 
 const PERTH_OFFSET = 8 * 3600; // UTC+8, no daylight saving
 // A trip's last reported delay is used until the trip ends: delays rarely disappear, and live data
 // is fetched at most every 15 min. A report older than STALE_MS (two missed fetches) is still used, but
 // shown as old: faded ring and pill, 'as of' times.
 export const STALE_MS = 30 * 60e3;
-export const isStale = live => !!live && Date.now() - (typeof live.at === 'number' ? live.at : Date.parse(live.at)) > STALE_MS;
+export const isStale = live => !!live && clock.now() - (typeof live.at === 'number' ? live.at : Date.parse(live.at)) > STALE_MS;
 
 /** Seconds since Perth midnight (fractional). */
-export const perthSeconds = (ms = Date.now()) => ((ms / 1000 + PERTH_OFFSET) % 86400 + 86400) % 86400;
-export const perthDate = (ms = Date.now()) => new Date(ms + PERTH_OFFSET * 1000).toISOString().slice(0, 10).replace(/-/g, '');
+export const perthSeconds = (ms = clock.now()) => ((ms / 1000 + PERTH_OFFSET) % 86400 + 86400) % 86400;
+export const perthDate = (ms = clock.now()) => new Date(ms + PERTH_OFFSET * 1000).toISOString().slice(0, 10).replace(/-/g, '');
 
 // Times are shown in 12-hour form ("9:42 am"). The server keeps 24-hour data; only the display changes.
 function parts12(sec) {

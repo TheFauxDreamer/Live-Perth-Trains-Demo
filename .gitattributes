@@ -1,0 +1,3 @@
+# Keep LF line endings in the repo and in checkouts (avoids CRLF conversion warnings on Windows)
+* text=auto eol=lf
+*.png binary

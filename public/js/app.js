@@ -4,6 +4,7 @@ import { MetroMap } from './map.js';
 import { Board } from './board.js';
 import { trainState, perthSeconds, perthDate, fmtTime } from './positions.js';
 import { TripView } from './trip.js';
+import { clock } from './clock.js';
 
 const LIVE_POLL_MS = 15000;
 const KIOSK = new URLSearchParams(location.search).has('kiosk');
@@ -21,7 +22,7 @@ const $ = s => document.querySelector(s);
 const state = { network: null, schem: null, trips: [], byId: new Map(), tripsDate: '', live: {}, liveOk: 0, liveFail: 0,
   selectedTrip: null, states: new Map() };
 const display = new Map();   // train key -> { line, dist, ang, ox, oy } what is drawn
-let active = [], lastFrame = 0;
+let active = [], lastFrame = 0, activeAt = 0;   // activeAt: the (clock) Perth second active[] was built for
 
 // Black or white text on a line colour, whichever has more contrast (WCAG). The feed's own text colours put white on
 // the light lines (Yanchep olive 3.3:1, Airport teal 2.1:1), below the 4.5:1 needed for the bands' small bold text.
@@ -157,6 +158,8 @@ async function init() {
   setInterval(pollLive, LIVE_POLL_MS);
   setInterval(slowTick, 1000); slowTick();
   setInterval(refreshActive, 5000);
+  // the demo can jump or speed up time: catch up at once (never fires in the normal app)
+  addEventListener('ptl-clock', () => { pollLive(); refreshActive(); status(); slowTick(); frame(performance.now()); });
   if (reduceMotion) setInterval(() => frame(performance.now()), 2000);
   else requestAnimationFrame(function loop(ts) { frame(ts); requestAnimationFrame(loop); });
   frame(performance.now());
@@ -227,7 +230,7 @@ const depAt = (t, i) => t.st[i][2] ?? t.st[i][1];
 
 // Trips that could be on the map in the next few seconds (cheap pre-filter so each frame does little work).
 function refreshActive() {
-  const now = perthSeconds();
+  const now = activeAt = perthSeconds();
   active = state.trips.filter(t => {
     const d = liveFor(t)?.delay || 0;
     return now - d > depAt(t, 0) - 300 && now - d < t.st[t.st.length - 1][1] + 900;
@@ -256,8 +259,12 @@ async function pollLive() {
 
 function status() {
   const dot = $('#live-dot'), txt = $('#live-text'), banner = $('#banner');
+  if (window.PTL_DEMO) {   // static demo: no server, so no live-data status to report
+    dot.className = 'dot ok'; txt.textContent = window.PTL_DEMO.statusText(); $('#last-fetch').textContent = '';
+    banner.hidden = true; return;
+  }
   // Live data is fetched at most every 15 min by design, so "fresh" means within two fetch intervals.
-  const age = state.upstreamOk ? (Date.now() - state.upstreamOk) / 1000 : Infinity;
+  const age = state.upstreamOk ? (clock.now() - state.upstreamOk) / 1000 : Infinity;
   const interval = state.intervalS ?? 900;   // 0 = live data switched off (timetable only)
   const asOf = state.upstreamOk ? fmtTime(perthSeconds(state.upstreamOk)) : null;
   // outcome of the server's last attempt; older servers don't report it, so infer: an attempt after the last success failed
@@ -296,7 +303,9 @@ function frame(ts) {
   const dt = lastFrame ? Math.min((ts - lastFrame) / 1000, 5) : 5;
   lastFrame = ts;
   const now = perthSeconds();
-  const k = reduceMotion ? 1 : 1 - Math.exp(-dt / SMOOTH_TAU);
+  // time sped up in the demo: the one-second marker animations already smooth the motion
+  const k = reduceMotion || clock.speed !== 1 ? 1 : 1 - Math.exp(-dt / SMOOTH_TAU);
+  if (Math.abs(now - activeAt) > 60) refreshActive();   // keeps up when time runs faster than real time
   const kTurn = reduceMotion ? 1 : 1 - Math.exp(-dt / TURN_TAU);
   const st = state.network.stations;
   const states = new Map();
@@ -328,7 +337,7 @@ function frame(ts) {
 
     const where = s.at != null ? 'at ' + shortName(st[s.at].name) : s.next != null ? 'to ' + shortName(st[s.next].name) : '';
     // one step ahead, straight from the timetable (+ delay): the end point of the marker's next animation
-    const ahead = trainState(t, line, now + MOVE_STEP_S, live, linkOpts(t));
+    const ahead = trainState(t, line, now + MOVE_STEP_S * clock.speed, live, linkOpts(t));
     const q = ahead ? pointAt(line, ahead.dist) : null;
     Object.assign(s, { x: p.x + d.ox, y: p.y + d.oy, fx: q ? q.x : p.x, fy: q ? q.y : p.y,
       angle: d.ang, id: t.key, trip: t, live, line: line.name, color: line.color,
