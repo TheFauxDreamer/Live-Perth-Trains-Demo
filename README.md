@@ -1,10 +1,8 @@
 # Perth Trains Live
 
-An unofficial live map of Perth's suburban trains, with station departure boards. Plain HTML, CSS and
-JavaScript in the browser and one zero-dependency Node server. No framework, no build step, no npm packages.
+An unofficial live map of Perth's MetroNet trains, with station departure boards. Plain HTML, CSS and JavaScript in the browser and one zero-dependency Node server. No framework, no build step, no npm packages.
 
-**Not affiliated with or endorsed by Transperth or the Public Transport Authority of WA.** Train positions are
-estimates worked out from the published timetable (and, if you turn it on, the last known delays).
+**Not affiliated with or endorsed by Transperth or the Public Transport Authority of WA.** Train positions are estimates worked out from the published timetable (and, if you turn it on, the last known delays).
 
 <p>
   <img src="docs/screenshot-schematic.png" width="49%" alt="Schematic map with the departure board for Perth station">
@@ -12,9 +10,8 @@ estimates worked out from the published timetable (and, if you turn it on, the l
 </p>
 
 ## Features
-- Map of every line in its own colour, with estimated train positions that move smoothly between stations
-- Two map styles: a **schematic** (45° metro-map) and a **geographic** map with real station positions over simple
-  shapes for the ocean, rivers, lakes, parks, hills and place names. Each geography layer can be switched off
+- Map of every line in its own colour, with estimated train positions that move smoothly between stations (in some browsers)
+- Two map styles: a **schematic** (45° metro-map) and a **geographic** map with real station positions over simple shapes for the ocean, rivers, lakes, parks, hills and place names. Each geography layer can be switched off
 - Departure boards per station, with the next train per line and direction
 - Tap a train for its stops and estimated times; its route is highlighted on the map
 - Colour schemes (Classic, Subway, Green) and Auto / Light / Dark, remembered per device
@@ -45,17 +42,9 @@ estimates worked out from the published timetable (and, if you turn it on, the l
 | `GTFS_URL` | operator's GTFS zip | Timetable source |
 
 ## Live delays (off by default)
-Out of the box everything comes from the published timetable. The server can also read delays from the
-**undocumented** endpoint behind the operator's public *Live Train Times* page. It isn't an official API: it may
-change or stop working at any time, and it rate-limits per IP address (HTTP 429 has been seen after about 25 requests
-in under 2 minutes, with the block lasting more than 15 minutes, which also breaks the operator's own page for
-everyone on that connection).
+Out of the box everything comes from the published timetable. The server can also read delays from the **undocumented** endpoint behind the operator's public *Live Train Times* page. It isn't an official API: it may change or stop working at any time, and it rate-limits per IP address (HTTP 429 has been seen after about 25 requests in under 2 minutes, with the block lasting more than 1 hour, which also breaks the operator's own page for everyone on that connection).
 
-If you choose to turn it on, it's at your own risk: set `UPSTREAM_MIN_INTERVAL_S=900` (or more). The server then
-makes at most one request every 15 minutes for everything, builds every board itself from the timetable plus the
-last known delays, and backs off after a 429 (60 minutes, then the gap doubles, up to 4x). Browsers never cause a
-request. Please don't lower the interval. State is saved in `data/live-state.json`, so restarts can't cause extra
-requests.
+If you choose to turn it on, it's at your own risk: set `UPSTREAM_MIN_INTERVAL_S=900` (or more). The server then makes at most one request every 15 minutes for everything, builds every board itself from the timetable plus the last known delays, and backs off after a 429 (60 minutes, then the gap doubles, up to 4x). Browsers never cause a request. Please don't lower the interval. State is saved in `data/live-state.json`, so restarts can't cause extra requests.
 
 ## Layout
 | Path | What |
@@ -72,9 +61,7 @@ requests.
 | `public/js/app.js` | Wiring, polling, popovers, URL state, Display menu |
 
 ## Data and licence
-Timetable data is available free of charge from [www.transperth.wa.gov.au](https://www.transperth.wa.gov.au)
-(GTFS, under the operator's data licence). The page shows this attribution; keep it if you deploy your own copy.
-The data licence doesn't allow using the operator's trademarks with the data, so this project uses none of its
-logos or branding. The timetable isn't included in this repository: the server downloads and builds it on first start.
+Timetable data is available free of charge from [www.transperth.wa.gov.au](https://www.transperth.wa.gov.au) (GTFS, under the operator's data licence). The page shows this attribution; keep it if you deploy your own copy.
+The data licence doesn't allow using the operator's trademarks with the data, so this project uses none of its logos or branding. The timetable isn't included in this repository: the server downloads and builds it on first start.
 
 The code is released under the MIT licence (see `LICENSE`).
