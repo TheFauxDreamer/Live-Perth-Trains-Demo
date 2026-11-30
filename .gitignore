@@ -1,0 +1,5 @@
+# built timetable and live-request state (the server makes these on first start)
+data/
+node_modules/
+.DS_Store
+Thumbs.db

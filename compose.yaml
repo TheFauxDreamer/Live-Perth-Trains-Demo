@@ -1,0 +1,20 @@
+# docker compose up -d --build   then open http://localhost:8080
+services:
+  perth-trains-live:
+    build: .
+    image: perth-trains-live:latest
+    container_name: perth-trains-live
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Australia/Perth
+      # 0 (default) = timetable only. To show live delays from the operator's UNOFFICIAL endpoint, set this to 900
+      # (one request every 15 min for the whole server) or more. It rate-limits per IP: don't go lower. See README.
+      UPSTREAM_MIN_INTERVAL_S: "0"
+      PRIORITY_STATIONS: "Perth Stn"   # which station the live request goes to (when enabled)
+    volumes:
+      - trains-data:/app/data
+
+volumes:
+  trains-data:

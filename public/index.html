@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Perth Trains Live</title>
+  <meta name="description" content="Unofficial live map of Perth suburban trains with station departure boards. Built with plain HTML, CSS and JavaScript.">
+  <meta name="theme-color" content="#002f6c">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script>
+    // Colours before first paint (no flash): ?scheme=classic|subway|green & ?mode=auto|light|dark & ?map=schematic|geo,
+    // else this device's choice from the Display menu, else Classic + Auto + Schematic. app.js keeps it up to date afterwards.
+    (function () {
+      var q = new URLSearchParams(location.search), s = {};
+      try { s = JSON.parse(localStorage.getItem('ptl-display')) || {}; } catch (e) {}
+      var scheme = q.get('scheme') || s.scheme, mode = q.get('mode') || s.mode;
+      scheme = scheme === 'subway' || scheme === 'green' ? scheme : 'classic';
+      mode = mode === 'light' || mode === 'dark' ? mode : 'auto';
+      var d = document.documentElement;
+      d.setAttribute('data-scheme', scheme);
+      d.setAttribute('data-mode-pref', mode);
+      d.setAttribute('data-mode', mode !== 'auto' ? mode : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var map = q.get('map') || s.map;
+      d.setAttribute('data-map', map === 'geo' ? 'geo' : 'schematic');
+      d.setAttribute('data-geo-off', Array.isArray(s.geoOff) ? s.geoOff.join(' ') : '');
+    })();
+  </script>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#board">Skip to departures</a>
+
+  <header class="top">
+    <div class="brand">
+      <svg class="roundel" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="17" r="17" fill="#fff"/>
+        <rect x="10" y="7" width="14" height="15" rx="3" fill="#141414"/>
+        <rect x="12" y="10" width="10" height="5" fill="#fff"/>
+        <circle cx="13.5" cy="18.5" r="1.4" fill="#fff"/><circle cx="20.5" cy="18.5" r="1.4" fill="#fff"/>
+        <path d="M12.5 27l2.5-4M21.5 27l-2.5-4" stroke="#141414" stroke-width="2" stroke-linecap="square"/>
+      </svg>
+      <div>
+        <h1>Perth Trains Live</h1>
+        <p class="tag">Unofficial</p>
+      </div>
+    </div>
+    <div class="status" role="status" aria-live="polite">
+      <span class="dot" id="live-dot"></span>
+      <span class="status-text">
+        <span id="live-text">Connecting…</span>
+        <span class="fetch" id="last-fetch"></span>
+      </span>
+    </div>
+    <div class="display">
+      <button type="button" class="display-btn" id="display-btn" aria-expanded="false" aria-controls="display-menu">Display</button>
+      <form class="display-menu" id="display-menu" hidden>
+        <fieldset>
+          <legend>Colours</legend>
+          <div class="seg">
+            <label><input type="radio" name="scheme" value="classic"><span>Classic</span></label>
+            <label><input type="radio" name="scheme" value="subway"><span>Subway</span></label>
+            <label><input type="radio" name="scheme" value="green"><span>Green</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Map</legend>
+          <div class="seg">
+            <label><input type="radio" name="map" value="schematic"><span>Schematic</span></label>
+            <label><input type="radio" name="map" value="geo"><span>Geographic</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="geo-layers" id="geo-layers">
+          <legend>Geography</legend>
+          <label class="check"><input type="checkbox" name="geo" value="ocean"><span>Ocean &amp; coast</span></label>
+          <label class="check"><input type="checkbox" name="geo" value="water"><span>Rivers &amp; lakes</span></label>
+          <label class="check"><input type="checkbox" name="geo" value="parks"><span>Parks</span></label>
+          <label class="check"><input type="checkbox" name="geo" value="hills"><span>Hills</span></label>
+          <label class="check"><input type="checkbox" name="geo" value="places"><span>CBD &amp; place names</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Mode</legend>
+          <div class="seg">
+            <label><input type="radio" name="mode" value="auto"><span>Auto</span></label>
+            <label><input type="radio" name="mode" value="light"><span>Light</span></label>
+            <label><input type="radio" name="mode" value="dark"><span>Dark</span></label>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+    <time class="clock" id="clock" aria-label="Perth time">--:--</time>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <main class="layout">
+    <section class="map-wrap" aria-label="Network map">
+      <svg id="map" class="map" role="img" aria-labelledby="map-title">
+        <title id="map-title">Map of Perth train lines showing estimated train positions</title>
+        <g id="viewport">
+          <g id="geo"></g>
+          <g id="lines"></g>
+          <g id="route"></g>
+          <g id="stations"></g>
+          <g id="labels"></g>
+        </g>
+      </svg>
+      <div id="train-layer" class="train-layer"><div id="train-world" class="train-world"></div></div>
+      <div class="map-tools">
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="zoom-fit" aria-label="Show whole network">⤢</button>
+      </div>
+      <div class="legend" aria-label="Legend">
+        <span><i class="k ontime"></i>On time</span>
+        <span><i class="k late"></i>Delayed</span>
+        <span><i class="k sched"></i>Timetable only</span>
+      </div>
+      <div class="popover" id="popover" hidden></div>
+      <p class="map-count" id="train-count"></p>
+    </section>
+
+    <aside class="panel">
+      <div class="picker" id="picker">
+        <label for="station-select">Station</label>
+        <select id="station-select" disabled>
+          <option value="">Loading stations…</option>
+        </select>
+      </div>
+
+      <section id="board" class="board" aria-labelledby="board-title" tabindex="-1">
+        <div class="board-head">
+          <h2 id="board-title">Choose a station</h2>
+          <span class="updated" id="board-updated"></span>
+        </div>
+        <div class="next-up" id="board-next" aria-label="Next trains" hidden></div>
+        <table class="deps" id="deps" hidden>
+          <caption class="sr">Next departures</caption>
+          <thead><tr><th scope="col">Departs</th><th scope="col">Train</th><th scope="col">Plat.</th><th scope="col">Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="board-empty">Tap a station on the map, or type its name above.</p>
+      </section>
+
+      <section id="trip" class="board trip" aria-live="polite" tabindex="-1" hidden></section>
+
+      <details class="lines-filter" open>
+        <summary>Lines</summary>
+        <div id="line-chips" class="chips"></div>
+      </details>
+
+      <p class="credit">Unofficial, not affiliated with or endorsed by the operator. Train positions are estimates.
+        Timetable data is available free of charge from <a href="https://www.transperth.wa.gov.au">www.transperth.wa.gov.au</a>.</p>
+
+    </aside>
+  </main>
+</body>
+</html>
