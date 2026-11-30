@@ -6,6 +6,11 @@ JavaScript in the browser and one zero-dependency Node server. No framework, no 
 **Not affiliated with or endorsed by Transperth or the Public Transport Authority of WA.** Train positions are
 estimates worked out from the published timetable (and, if you turn it on, the last known delays).
 
+<p>
+  <img src="docs/screenshot-schematic.png" width="49%" alt="Schematic map with the departure board for Perth station">
+  <img src="docs/screenshot-geographic.png" width="49%" alt="Geographic map with real station positions over simple geography">
+</p>
+
 ## Features
 - Map of every line in its own colour, with estimated train positions that move smoothly between stations
 - Two map styles: a **schematic** (45° metro-map) and a **geographic** map with real station positions over simple
