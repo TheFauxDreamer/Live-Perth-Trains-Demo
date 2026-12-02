@@ -20,9 +20,7 @@ An unofficial live map of Perth's MetroNet trains, with station departure boards
 ## Demo
 A static demo (no server) runs at https://perthtrains.fauxprojects.xyz with the timetable baked in. Delays there
 are **simulated**, and a bar on the map lets you pause, run time at 10× or 60×, jump to a time of day or an hour
-ahead, and go back to now. Once the baked timetable expires, the demo reuses the same weekday from its last week.
-Build it yourself with `python demo/build_demo.py --data <folder with network.json and timetable.json> --out <site folder>`;
-the `demo/` files only exist in that build, never in the normal app.
+ahead, and go back to now.
 
 ## Run it
 - **Node 22+:** `node server.mjs`, then open http://localhost:8080 (`PORT` changes the port).
