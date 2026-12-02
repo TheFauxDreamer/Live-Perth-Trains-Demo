@@ -67,6 +67,15 @@ If you choose to turn it on, it's at your own risk: set `UPSTREAM_MIN_INTERVAL_S
 | `public/js/trip.js` | Train details: stop list with estimated times |
 | `public/js/app.js` | Wiring, polling, popovers, URL state, Display menu |
 
+## AI disclosure
+> [!NOTE]
+> **This project was built with AI assistance.**
+> Much of the code and documentation was written with Anthropic's Claude (via Claude Code), directed and tested by
+> the maintainer.
+>
+> - Train positions and times come from ordinary code working from the timetable, **not from an AI model**.
+> - The app makes **no AI calls** at runtime.
+
 ## Data and licence
 Timetable data is available free of charge from [www.transperth.wa.gov.au](https://www.transperth.wa.gov.au) (GTFS, under the operator's data licence). The page shows this attribution; keep it if you deploy your own copy.
 The data licence doesn't allow using the operator's trademarks with the data, so this project uses none of its logos or branding. The timetable isn't included in this repository: the server downloads and builds it on first start.
